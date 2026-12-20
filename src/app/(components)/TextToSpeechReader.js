@@ -2,11 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import { HiVolumeUp, HiVolumeOff } from "react-icons/hi";
-import { playClickSound, playHoverSound } from "../../utils/audio";
+import { usePathname } from "next/navigation";
 
 const TextToSpeechReader = () => {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [supported, setSupported] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -23,8 +24,13 @@ const TextToSpeechReader = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setIsSpeaking(false);
+  }, [pathname]);
+
   const toggleSpeech = () => {
-    playClickSound();
+
     
     if (!supported) {
       alert("Text-to-Speech is not supported in your browser.");
@@ -92,11 +98,11 @@ const TextToSpeechReader = () => {
   return (
     <button
       onClick={toggleSpeech}
-      onMouseEnter={playHoverSound}
-      className="p-2.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] hover:scale-110 transition-transform duration-300 ml-3"
-      aria-label="Text to Speech Reader"
+      className="icon-button"
+      aria-label={isSpeaking ? "Stop reading page" : "Read page aloud"}
+      aria-pressed={isSpeaking}
     >
-      {isSpeaking ? <HiVolumeUp size={20} className="premium-icon animate-pulse text-[var(--accent)]" /> : <HiVolumeOff size={20} className="premium-icon" />}
+      {isSpeaking ? <HiVolumeUp size={20} className="text-[var(--accent)]" /> : <HiVolumeOff size={20} />}
     </button>
   );
 };

@@ -1,179 +1,56 @@
 "use client";
 
-import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { useState } from "react";
+import { FiMail, FiArrowRight } from "react-icons/fi";
+import { profile } from "../profile";
+import { SocialLinks } from "../(components)/PortfolioSections";
 
-const ContactPage = () => {
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
-  const [from_email, setFromemail] = useState("");
-  const [from_name, setFromname] = useState("");
+export default function ContactPage() {
+  const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
+  const key = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY;
 
-  const WEB3FORMS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY;
-
-  const sendEmail = async (e) => {
-    e.preventDefault();
-
-    if (!WEB3FORMS_KEY) {
-      alert("⚠️ Web3Forms is not configured. Please set up your environment variables in .env and RESTART your dev server.");
+  async function sendEmail(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+    if (!key) {
+      const body = `${data.message}\n\nFrom: ${data.name} (${data.email})`;
+      window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(data.subject)}&body=${encodeURIComponent(body)}`;
+      setStatus("Your email app can send the prepared message.");
       return;
     }
-
     setLoading(true);
-
-    const formData = new FormData(e.target);
-    formData.append("access_key", WEB3FORMS_KEY);
-
+    setStatus("");
     try {
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(Object.fromEntries(formData)),
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ ...data, access_key: key }),
       });
-
       const result = await response.json();
-
-      if (result.success) {
-        setLoading(false);
-        alert("✅ Message Sent Successfully! I'll get back to you shortly.");
-        setFromname("");
-        setFromemail("");
-        setSubject("");
-        setMessage("");
-      } else {
-        setLoading(false);
-        alert(`❌ Failed to send message: ${result.message || "Unknown error"}`);
-      }
-    } catch (error) {
-      console.error("FAILED...", error);
+      if (!response.ok || !result.success) throw new Error("Submission failed");
+      setStatus("Message sent. Thank you for reaching out!");
+      form.reset();
+    } catch {
+      setStatus("Unable to send the message. Please use the direct email link.");
+    } finally {
       setLoading(false);
-      alert("❌ Failed to send message. Please check your internet connection.");
     }
-  };
+  }
 
-  return (
-    <div className="bg-[var(--bg-primary)] min-h-screen text-[var(--text-primary)] pt-32 pb-20 px-8 selection:bg-[var(--accent)] selection:text-white transition-colors duration-500">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20">
-        
-        {/* Left Side: Contact Info */}
-        <motion.div
-          initial={{ opacity: 0, x: -30 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="space-y-12"
-        >
-          <div>
-            <h2 className="text-xs uppercase tracking-[0.4em] text-[var(--text-dim)] font-medium mb-8 glass-text">
-              Communication
-            </h2>
-            <h1 className="text-5xl sm:text-7xl lg:text-8xl font-bold tracking-tighter mb-8 italic leading-[1.1] shimmer-text">
-              Let&apos;s build <span className="text-[var(--accent)]">Something Great.</span>
-            </h1>
-            <p className="text-[var(--text-secondary)] font-light text-xl leading-relaxed max-w-md">
-              Whether it&apos;s a new opportunity, a collaboration, or just a coffee chat — I&apos;m all ears.
-            </p>
-          </div>
-
-          <div className="space-y-6 pt-12 border-t border-white/5">
-            <div>
-              <p className="text-xs uppercase tracking-widest text-[var(--text-dim)] mb-2 font-bold glass-text">Email</p>
-              <a href="mailto:kaustuap555@gmail.com" className="text-2xl font-light hover:text-[var(--accent)] transition-colors italic">
-                kaustuap555@gmail.com
-              </a>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-widest text-[var(--text-dim)] mb-2 font-bold glass-text">socials</p>
-              <div className="flex space-x-8 text-xl font-light">
-                <a href="https://linkedin.com/in/kaustubhpathak11/" target="_blank" className="hover:text-[var(--accent)] transition-colors">LinkedIn</a>
-                <a href="https://github.com/kaustubh0777" target="_blank" className="hover:text-[var(--accent)] transition-colors">GitHub</a>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Right Side: Contact Form */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          <form
-            onSubmit={sendEmail}
-            className="premium-card"
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-              <div>
-                <label className="text-xs uppercase tracking-widest text-[var(--text-dim)] mb-3 block font-bold">Name</label>
-                <input
-                  name="from_name"
-                  type="text"
-                  value={from_name}
-                  onChange={(e) => setFromname(e.target.value)}
-                  className="w-full bg-white/5 border-b border-white/10 p-3 focus:outline-none focus:border-[var(--accent)] transition-colors font-light"
-                  placeholder="Kaustubh Pathak"
-                  required
-                />
-              </div>
-              <div>
-                <label className="text-xs uppercase tracking-widest text-[var(--text-dim)] mb-3 block font-bold">Email</label>
-                <input
-                  name="from_email"
-                  type="email"
-                  value={from_email}
-                  onChange={(e) => setFromemail(e.target.value)}
-                  className="w-full bg-white/5 border-b border-white/10 p-3 focus:outline-none focus:border-[var(--accent)] transition-colors font-light"
-                  placeholder="contact@example.com"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="mb-8">
-              <label className="text-xs uppercase tracking-widest text-[var(--text-dim)] mb-3 block font-bold">Subject</label>
-              <input
-                name="subject"
-                type="text"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="w-full bg-white/5 border-b border-white/10 p-3 focus:outline-none focus:border-[var(--accent)] transition-colors font-light"
-                placeholder="How can I help you?"
-                required
-              />
-            </div>
-
-            <div className="mb-12">
-              <label className="text-xs uppercase tracking-widest text-[var(--text-dim)] mb-3 block font-bold">Message</label>
-              <textarea
-                name="message"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                rows="4"
-                className="w-full bg-white/5 border-b border-white/10 p-3 focus:outline-none focus:border-[var(--accent)] transition-colors font-light resize-none"
-                placeholder="Tell me about your project..."
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full btn-premium py-4 font-bold tracking-[0.2em] uppercase text-sm shine-effect"
-            >
-              {loading ? "Sending Message..." : "Send Message"}
-            </button>
-          </form>
-        </motion.div>
-      </div>
-
-      <footer className="mt-40 text-center text-[var(--text-dim)] text-xs uppercase tracking-widest font-medium border-t border-white/5 pt-12 pb-8">
-        © {new Date().getFullYear()} Kaustubh Pathak — Performance Driven Engineering
-      </footer>
+  return <main id="main-content" className="shell">
+    <header className="page-heading"><p className="eyebrow">Get in touch</p><h1>Let’s talk AI engineering.</h1><p>I’m open to AI Engineer, Generative AI Engineer and LLM application development opportunities. Reach out about a role or a collaboration.</p></header>
+    <div className="contact-grid">
+      <section className="premium-card"><h2>Contact details</h2><p>Connect with me directly by email or LinkedIn.</p><a className="secondary-button" href={`mailto:${profile.email}`}><FiMail /> {profile.email}</a><SocialLinks /></section>
+      <form className="premium-card contact-form" onSubmit={sendEmail}><h2>Send a message</h2>
+        <div><label htmlFor="name">Name</label><input id="name" name="name" autoComplete="name" required placeholder="Your name" /></div>
+        <div><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="email" required placeholder="you@example.com" /></div>
+        <div><label htmlFor="subject">Subject</label><input id="subject" name="subject" required placeholder="AI engineering opportunity" /></div>
+        <div><label htmlFor="message">Message</label><textarea id="message" name="message" rows={5} required placeholder="Tell me about the role or project." /></div>
+        <button type="submit" disabled={loading} className="primary-button">{loading ? "Sending…" : key ? "Send message" : "Open email draft"} <FiArrowRight /></button>
+        {status && <p role="status" className="mt-4 text-sm">{status}</p>}
+      </form>
     </div>
-  );
-};
-
-export default ContactPage;
-
+  </main>;
+}
